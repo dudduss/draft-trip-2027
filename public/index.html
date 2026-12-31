@@ -34,11 +34,12 @@ h1 { font-size: 24px; font-weight: 800; font-stretch: 75%; }
 .map { order: 1; position: relative; flex: 1 1 0; min-height: 0; overflow: hidden; background: var(--sea); touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }
 .map.dragging { cursor: grabbing; }
 .map canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-.pin { position: absolute; left: 0; top: 0; width: 34px; height: 40px; margin: -39px 0 0 -17px; display: flex; align-items: flex-end; justify-content: center; will-change: transform; }
-.pin svg { width: 26px; height: 34px; display: block; transform-origin: 50% 100%; transition: transform .15s; }
-.pin.on svg { transform: scale(1.55); }
-.pin span { position: absolute; left: 33px; top: 7px; white-space: nowrap; font-size: 14px; line-height: 20px; font-weight: 700; text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 3px #fff, 0 0 3px #fff; }
-.pin.left span { left: auto; right: 33px; }
+.pins { --s: 1; }
+.pin { position: absolute; left: 0; top: 0; width: calc(34px * var(--s)); height: calc(40px * var(--s)); margin: calc(-39px * var(--s)) 0 0 calc(-17px * var(--s)); display: flex; align-items: flex-end; justify-content: center; will-change: transform; }
+.pin svg { width: 26px; height: 34px; display: block; flex-shrink: 0; transform: scale(var(--s)); transform-origin: 50% 100%; }
+.pin.on svg { transform: scale(1.5); }
+.pin span { position: absolute; left: calc(17px * var(--s) + 14px * var(--s) + 2px); top: calc(20px * var(--s) - 10px); white-space: nowrap; font-size: 14px; line-height: 20px; font-weight: 700; text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 3px #fff, 0 0 3px #fff; }
+.pin.left span { left: auto; right: calc(31px * var(--s) + 2px); }
 .zoom { position: absolute; right: 12px; top: 12px; display: flex; flex-direction: column; border: 2px solid var(--ink); background: #fff; z-index: 3000; }
 .zoom button { width: 44px; height: 44px; font-size: 24px; line-height: 1; font-weight: 600; }
 .zoom button + button { border-top: 2px solid var(--ink); }
@@ -59,13 +60,6 @@ h1 { font-size: 24px; font-weight: 800; font-stretch: 75%; }
 .sw { width: 13px; height: 13px; flex-shrink: 0; border: 1.5px solid var(--ink); }
 
 .ring { border-radius: 50%; border-width: 2.5px; background: #fff; }
-
-.cross { position: relative; display: block; width: 12px; height: 12px; flex-shrink: 0; }
-.cross::before, .cross::after { content: ''; position: absolute; left: 5px; top: -1px; width: 2.5px; height: 14px; background: #4a5b73; transform: rotate(45deg); }
-.cross::after { transform: rotate(-45deg); }
-.been { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; }
-.been .cross { position: absolute; left: -6px; top: -6px; }
-.been span { position: absolute; left: 10px; top: -9px; white-space: nowrap; font-size: 13px; line-height: 18px; font-weight: 600; color: var(--muted); text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 3px #fff; }
 
 .tri { display: block; height: 13px; line-height: 0; }
 
@@ -188,7 +182,7 @@ const hoursText = (h, max = h) => {
 };
 const wide = matchMedia('(min-width: 800px)');
 
-let places = [], past = [], loaded = false, loadError = '', selected = null, justAdded = false, lastView = 'map';
+let places = [], loaded = false, loadError = '', selected = null, justAdded = false, lastView = 'map';
 
 /* ---------- data ---------- */
 async function api(path, options) {
@@ -208,8 +202,6 @@ async function refresh() {
   lastRefresh = Date.now();
   try {
     const body = await api('/api/places');
-    past = body.past ?? [];
-    renderPast();
     setPlaces(body.places);
     loadError = '';
   } catch (err) {
@@ -281,10 +273,9 @@ $('.legend').append(...Object.entries(REGIONS).map(([name, [bg]]) => {
 
 {
   const ring = el('i', { className: 'sw ring' });
-  const cross = el('i', { className: 'cross' });
   const tri = el('i', { className: 'tri' });
   tri.innerHTML = '<svg width="15" height="13" viewBox="0 0 15 13" aria-hidden="true"><path d="M1.5 11.7 7.5 1.6l6 10.1Z" fill="#fff" stroke="#10203A" stroke-width="2" stroke-linejoin="round"/></svg>';
-  $('.legend').append(el('span', {}, ring, 'Country or state'), el('span', {}, tri, 'National park'), el('span', {}, cross, 'Been there'));
+  $('.legend').append(el('span', {}, ring, 'Country or state'), el('span', {}, tri, 'National park'));
 }
 
 /* ---------- add ---------- */
@@ -421,23 +412,11 @@ function draw() {
     placePins();
   });
 }
-const pastEls = [];
-function renderPast() {
-  if (pastEls.length) return;
-  for (const p of past) {
-    const mark = el('div', { className: 'been' }, el('i', { className: 'cross' }), el('span', { textContent: p.name }));
-    mark.setAttribute('role', 'img');
-    mark.setAttribute('aria-label', `${p.name}, been there already`);
-    $('.pins').prepend(mark);
-    pastEls.push({ p, mark });
-  }
-  draw();
-}
 const pinEls = new Map();
 function renderPins() {
   for (const p of places) {
     if (pinEls.has(p.id)) continue;
-    const b = el('button', { className: 'pin', onclick: () => select(p.id) });
+    const b = el('button', { className: 'pin', onclick: () => tapPin(p) });
     b.innerHTML = '<svg viewBox="0 0 26 34" aria-hidden="true"><path d="M13 32.5S24.5 20.5 24.5 12.8a11.5 11.5 0 0 0-23 0C1.5 20.5 13 32.5 13 32.5Z" stroke="#10203A" stroke-width="2"/><circle cx="13" cy="12.8" r="3.6" fill="#10203A"/></svg>';
     $('path', b).setAttribute('fill', REGIONS[p.region][0]);
     if (p.kind === 'park') {
@@ -455,19 +434,33 @@ function renderPins() {
   for (const [id, b] of pinEls) if (!ids.has(id)) { b.remove(); pinEls.delete(id); }
   draw();
 }
+// With lots of places, pins shrink when zoomed out so they don't pile up.
+const pinSize = () => places.length < 16 ? 1
+  : Math.min(1, Math.max(wide.matches ? 0.75 : 0.5, 0.5 + (view.k / fullScale() - 0.7) * 0.2));
+// Tapping a crowded spot zooms in; tapping a pin with some room opens it.
+function tapPin(p) {
+  const at = (q) => { const [x, y] = project(q.lng, q.lat); return [x * view.k + view.x, y * view.k + view.y]; };
+  const [x, y] = at(p), reach = wide.matches ? 9 : 15;
+  const close = places.map(at).filter(([a, b]) => Math.hypot(a - x, b - y) < reach);
+  if (close.length > 1 && view.k < fullScale() * 9) {
+    select(null);
+    const cx = close.reduce((t, c) => t + c[0], 0) / close.length, cy = close.reduce((t, c) => t + c[1], 0) / close.length;
+    view.x += W / 2 - cx;
+    view.y += H / 2 - cy;
+    return zoomAt(2.6, W / 2, H / 2);
+  }
+  select(p.id);
+}
 function placePins() {
+  const size = pinSize();
+  $('.pins').style.setProperty('--s', size);
   const spots = places.map((p) => {
     const [wx, wy] = project(p.lng, p.lat);
     return { p, b: pinEls.get(p.id), x: wx * view.k + view.x, y: wy * view.k + view.y };
   }).filter((s) => s.b);
   // Pins claim their space first, then names go wherever they fit.
-  const boxes = spots.map((s) => [s.x - 12, s.y - 33, s.x + 12, s.y]);
-  for (const m of pastEls) {
-    const [wx, wy] = project(m.p.lng, m.p.lat);
-    m.x = wx * view.k + view.x;
-    m.y = wy * view.k + view.y;
-    boxes.push([m.x - 7, m.y - 7, m.x + 7, m.y + 7]);
-  }
+  const boxes = spots.map((s) => [s.x - 12 * size, s.y - 33 * size, s.x + 12 * size, s.y]);
+  boxes.push([W - 62, 0, W, 110]); // the zoom buttons
   const hits = (a) => boxes.some((b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1]);
   const showNames = wide.matches || view.k > fullScale() * 1.9;
   for (const s of spots) {
@@ -478,20 +471,13 @@ function placePins() {
     let side = '';
     if (showNames && s.p.id !== selected) {
       const w = s.p.name.length * 8 + 4;
-      const right = [s.x + 14, s.y - 32, s.x + 16 + w, s.y - 12], left = [s.x - 16 - w, s.y - 32, s.x - 14, s.y - 12];
+      const top = s.y - 13 * size - 16 + 1, gap = 14 * size;
+      const right = [s.x + gap, top + 4, s.x + gap + 2 + w, top + 19], left = [s.x - gap - 2 - w, top + 4, s.x - gap, top + 19];
       side = !hits(right) && right[2] < W ? 'right' : !hits(left) && left[0] > 0 ? 'left' : '';
       if (side) boxes.push(side === 'right' ? right : left);
     }
     label.hidden = !side;
     s.b.classList.toggle('left', side === 'left');
-  }
-  for (const { p, mark, x, y } of pastEls) {
-    const w = p.name.length * 7 + 4;
-    mark.style.transform = `translate(${x}px,${y}px)`;
-    const box = [x + 8, y - 9, x + 10 + w, y + 9];
-    const room = showNames && !hits(box) && box[2] < W;
-    mark.lastChild.hidden = !room;
-    if (room) boxes.push(box);
   }
 }
 function select(id, reveal = false, status = '') {

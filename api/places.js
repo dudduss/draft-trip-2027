@@ -1,11 +1,10 @@
 import { findPlace } from '../lib/cities.js';
 import { addPlace, listPlaces, Full, NotConnected } from '../lib/store.js';
-import { PAST_MARKS } from '../lib/past.js';
 import { send } from '../lib/http.js';
 
 export default async function handler(req, res) {
   try {
-    if (req.method === 'GET') return send(res, 200, { places: await listPlaces(), past: PAST_MARKS });
+    if (req.method === 'GET') return send(res, 200, { places: await listPlaces() });
     if (req.method !== 'POST') return send(res, 405, { error: 'Not allowed.' });
 
     const found = findPlace(new URL(req.url, 'http://x').searchParams.get('id'));
