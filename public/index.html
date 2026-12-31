@@ -1,0 +1,529 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#ffffff">
+<title>Draft trip 2027</title>
+<meta property="og:title" content="Draft trip 2027">
+<meta property="og:description" content="Add the places you want to go. See what everyone else picked.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-3 0 32 34'%3E%3Cpath d='M13 32.5S24.5 20.5 24.5 12.8a11.5 11.5 0 0 0-23 0C1.5 20.5 13 32.5 13 32.5Z' fill='%23FFD23F' stroke='%2310203A' stroke-width='2'/%3E%3Ccircle cx='13' cy='12.8' r='3.6' fill='%2310203A'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap">
+<style>
+:root { --ink: #10203a; --muted: #46566e; --sea: #c9dde9; --blue: #1f4fd1; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; margin: 0; }
+body { display: flex; flex-direction: column; height: 100dvh; overflow: hidden; background: #fff; color: var(--ink); font-family: Archivo, system-ui, sans-serif; -webkit-text-size-adjust: 100%; }
+button, input { font: inherit; color: inherit; border-radius: 0; }
+button { cursor: pointer; border: 0; background: none; padding: 0; touch-action: manipulation; }
+:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+h1, h2, p { margin: 0; }
+h1 { font-size: 24px; font-weight: 800; font-stretch: 75%; }
+.side { display: contents; }
+.top { height: 60px; padding: 0 16px; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; order: 0; }
+.count { font-size: 15px; font-weight: 500; color: var(--muted); }
+.primary { background: var(--blue); color: #fff; font-weight: 700; font-size: 17px; }
+.top .primary { display: none; }
+
+/* map */
+.map { order: 1; position: relative; flex: 1 1 0; min-height: 0; overflow: hidden; background: var(--sea); touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }
+.map.dragging { cursor: grabbing; }
+.map canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.pin { position: absolute; left: 0; top: 0; width: 34px; height: 40px; margin: -39px 0 0 -17px; display: flex; align-items: flex-end; justify-content: center; will-change: transform; }
+.pin svg { width: 26px; height: 34px; display: block; transform-origin: 50% 100%; transition: transform .15s; }
+.pin.on svg { transform: scale(1.55); }
+.pin span { position: absolute; left: 33px; top: 7px; white-space: nowrap; font-size: 14px; line-height: 20px; font-weight: 700; text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 3px #fff, 0 0 3px #fff; }
+.pin.left span { left: auto; right: 33px; }
+.zoom { position: absolute; right: 12px; top: 12px; display: flex; flex-direction: column; border: 2px solid var(--ink); background: #fff; z-index: 3000; }
+.zoom button { width: 44px; height: 44px; font-size: 24px; line-height: 1; font-weight: 600; }
+.zoom button + button { border-top: 2px solid var(--ink); }
+.note { position: absolute; left: 16px; top: 20px; width: max-content; max-width: calc(100% - 100px); z-index: 3000; font-size: 16px; line-height: 22px; font-weight: 600; pointer-events: none; }
+.note::before { content: ''; position: absolute; inset: -8px -10px; background: #fff; z-index: -1; }
+.credit { margin-top: 24px; font-size: 13px; color: var(--muted); }
+.credit a { color: inherit; }
+.sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 3001; padding: 18px 16px calc(16px + env(safe-area-inset-bottom)); cursor: auto; touch-action: auto; animation: up .18s ease-out; }
+@keyframes up { from { transform: translateY(40px); } }
+.sheet h2 { font-size: 42px; line-height: 44px; font-weight: 850; font-stretch: 68%; overflow-wrap: anywhere; }
+.sheet .status { font-size: 16px; font-weight: 600; margin-bottom: 4px; }
+.sheet .where { font-size: 17px; font-weight: 600; margin-top: 6px; }
+.sheet .hours { font-size: 16px; margin-top: 10px; }
+.row { display: flex; gap: 10px; margin-top: 16px; }
+.row button { flex: 1 1 0; height: 50px; border: 2px solid currentColor; font-size: 17px; font-weight: 700; }
+.legend { order: 2; flex-shrink: 0; padding: 12px 16px 2px; display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; font-weight: 500; }
+.legend span { display: flex; align-items: center; gap: 6px; }
+.sw { width: 13px; height: 13px; flex-shrink: 0; border: 1.5px solid var(--ink); }
+
+/* list */
+.list { order: 1; flex: 1 1 0; min-height: 0; overflow-y: auto; padding: 4px 16px 20px; }
+.region { margin-top: 18px; }
+.region:first-child { margin-top: 0; }
+.region h2 { font-size: 16px; line-height: 20px; font-weight: 700; display: flex; justify-content: space-between; margin-bottom: 6px; }
+.region h2 span { font-weight: 500; color: var(--muted); }
+.none { font-size: 15px; color: var(--muted); }
+.tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.tile { min-height: 56px; padding: 7px 10px; text-align: left; display: flex; flex-direction: column; justify-content: space-between; gap: 2px; }
+.tile b { font-size: 20px; line-height: 22px; font-weight: 800; font-stretch: 70%; overflow-wrap: anywhere; }
+.tile span { font-size: 13px; line-height: 16px; }
+
+/* add */
+.add { order: 1; flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
+.addhead { height: 60px; padding: 0 16px; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
+.addhead button { height: 44px; font-size: 16px; font-weight: 600; text-decoration: underline; }
+.field { padding: 0 16px 14px; }
+.field label { display: block; font-size: 15px; font-weight: 600; margin-bottom: 6px; }
+.field input { width: 100%; height: 48px; padding: 0 12px; border: 2px solid var(--ink); background: #fff; font-size: 17px; font-weight: 500; -webkit-appearance: none; appearance: none; }
+.field input:focus { outline: 3px solid var(--blue); outline-offset: 0; }
+.msg { padding: 0 16px 14px; font-size: 16px; line-height: 22px; color: var(--muted); }
+.msg.bad { color: #a3123b; font-weight: 600; }
+.results { list-style: none; margin: 0; padding: 0; overflow-y: auto; flex: 1 1 0; }
+.results li { min-height: 66px; padding: 10px 16px; display: flex; align-items: center; gap: 12px; border-top: 1px solid var(--sea); }
+.results li.no { background: #eef3f6; color: #56647a; }
+.results div { flex: 1 1 0; min-width: 0; }
+.results b { display: block; font-size: 18px; line-height: 22px; font-weight: 700; }
+.results small { display: block; font-size: 14px; line-height: 18px; margin-top: 2px; }
+.results .primary { width: 72px; height: 44px; font-size: 16px; flex-shrink: 0; }
+.results .primary:disabled { opacity: .55; cursor: default; }
+
+/* bottom bar */
+.bar { order: 3; flex-shrink: 0; display: flex; gap: 10px; padding: 10px 16px calc(14px + env(safe-area-inset-bottom)); }
+.tabs { display: grid; grid-template-columns: 1fr 1fr; width: 168px; height: 52px; border: 2px solid var(--ink); }
+.tabs button { font-size: 16px; font-weight: 700; }
+.tabs [aria-pressed=true] { background: var(--ink); color: #fff; }
+.bar .primary { flex: 1 1 0; height: 52px; }
+
+@media (max-width: 799px) {
+  [data-view=map] .list, [data-view=map] .add,
+  [data-view=list] .map, [data-view=list] .legend, [data-view=list] .add,
+  [data-view=add] .map, [data-view=add] .legend, [data-view=add] .list, [data-view=add] .bar, [data-view=add] .top { display: none; }
+}
+@media (min-width: 800px) {
+  body { flex-direction: row; }
+  .side { display: flex; flex-direction: column; width: 360px; flex-shrink: 0; min-height: 0; }
+  .top { height: 76px; padding: 0 20px; gap: 12px; }
+  .top h1 { font-size: 26px; white-space: nowrap; }
+  .top .count { display: none; }
+  .top .primary { display: block; height: 46px; padding: 0 16px; white-space: nowrap; }
+  .list { padding: 4px 20px 24px; }
+  .addhead { height: 76px; padding: 0 20px; }
+  .field, .msg { padding-left: 20px; padding-right: 20px; }
+  .results li { padding-left: 20px; padding-right: 20px; }
+  .bar, .legend { display: none; }
+  [data-view=add] .list, [data-view=add] .top { display: none; }
+  body:not([data-view=add]) .add { display: none; }
+  .sheet { left: 20px; right: auto; bottom: 20px; width: 360px; padding-bottom: 18px; }
+}
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body data-view="map">
+<div class="side">
+  <header class="top">
+    <h1>Draft trip 2027</h1>
+    <span class="count" data-count></span>
+    <button class="primary" data-go="add">Add a place</button>
+  </header>
+  <main class="list" aria-label="Places by region"></main>
+  <section class="add" aria-label="Add a place">
+    <div class="addhead"><h1>Add a place</h1><button data-go="back">Cancel</button></div>
+    <div class="field">
+      <label for="q">City or place</label>
+      <input id="q" type="search" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search">
+    </div>
+    <p class="msg" role="status"></p>
+    <ul class="results"></ul>
+  </section>
+</div>
+<section class="map" aria-label="Map of places">
+  <canvas aria-hidden="true"></canvas>
+  <p class="note" role="status" hidden></p>
+  <div class="pins"></div>
+  <div class="zoom"><button data-zoom="1.8" aria-label="Zoom in">+</button><button data-zoom="0.5556" aria-label="Zoom out">−</button></div>
+  <div class="sheet" hidden></div>
+</section>
+<div class="legend" aria-label="Pin colors"></div>
+<nav class="bar">
+  <div class="tabs"><button data-go="map">Map</button><button data-go="list">List</button></div>
+  <button class="primary" data-go="add">Add a place</button>
+</nav>
+
+<script type="module">
+const INK = '#10203A';
+const REGIONS = {
+  'North America': ['#1F4FD1', '#fff'],
+  'Central America': ['#FF9B2F', INK],
+  'Caribbean': ['#0B7A75', '#fff'],
+  'South America': ['#FFD23F', INK],
+  'Europe': ['#A81E5B', '#fff'],
+  'Africa': ['#C3B1F7', INK],
+};
+const $ = (s, root = document) => root.querySelector(s);
+const el = (tag, props = {}, ...kids) => {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...kids);
+  return node;
+};
+const hoursText = (h) => h === 0 ? 'Same time as PST'
+  : `${Math.abs(h)} hour${Math.abs(h) === 1 ? '' : 's'} ${h > 0 ? 'ahead of' : 'behind'} PST`;
+const wide = matchMedia('(min-width: 800px)');
+
+let places = [], loaded = false, loadError = '', selected = null, justAdded = false, lastView = 'map';
+
+/* ---------- data ---------- */
+async function api(path, options) {
+  let res, body;
+  try {
+    res = await fetch(path, options);
+    body = await res.json();
+  } catch (err) {
+    if (err.name === 'AbortError') throw err;
+    throw new Error("Can't connect. Check your signal and try again.");
+  }
+  if (!res.ok && res.status !== 409) throw new Error(body.error ?? 'Something went wrong. Try again.');
+  return body;
+}
+async function refresh() {
+  try {
+    setPlaces((await api('/api/places')).places);
+    loadError = '';
+  } catch (err) {
+    loadError = err.message;
+  }
+  renderNote();
+  if (!loaded) renderList();
+}
+function setPlaces(next) {
+  const first = !loaded;
+  loaded = true;
+  places = next;
+  renderList();
+  renderPins();
+  if (first) fit();
+  renderNote();
+}
+
+/* ---------- views ---------- */
+function show(view) {
+  if (view !== 'add') lastView = view;
+  document.body.dataset.view = view;
+  for (const b of document.querySelectorAll('.tabs button')) b.setAttribute('aria-pressed', b.dataset.go === view);
+  if (view === 'add') {
+    $('#q').value = '';
+    renderResults();
+    $('#q').focus();
+  }
+  if (view === 'map' || wide.matches) requestAnimationFrame(resize);
+}
+document.addEventListener('click', (e) => {
+  const go = e.target.closest('[data-go]')?.dataset.go;
+  if (go) { if (go === 'add') select(null); show(go === 'back' ? lastView : go); }
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape') return;
+  if (document.body.dataset.view === 'add') show(lastView);
+  else select(null);
+});
+
+function renderNote() {
+  const note = $('.note');
+  const text = loadError || (!loaded ? 'Loading places' : places.length ? '' : 'No places yet. Add the first one.');
+  note.textContent = text;
+  note.hidden = !text;
+  $('[data-count]').textContent = loaded ? `${places.length} place${places.length === 1 ? '' : 's'}` : '';
+}
+function renderList() {
+  const list = $('.list');
+  if (!loaded) return list.replaceChildren(el('p', { className: 'none', textContent: loadError || 'Loading places' }));
+  list.replaceChildren(...Object.entries(REGIONS).map(([region, [bg, fg]]) => {
+    const here = places.filter((p) => p.region === region);
+    const tiles = el('div', { className: 'tiles' }, ...here.map((p) => {
+      const t = el('button', { className: 'tile', onclick: () => { show('map'); select(p.id, true); } },
+        el('b', { textContent: p.name }), el('span', { textContent: p.country }));
+      t.style.cssText = `background:${bg};color:${fg}`;
+      return t;
+    }));
+    return el('section', { className: 'region' },
+      el('h2', {}, region, el('span', { textContent: here.length || '' })),
+      here.length ? tiles : el('p', { className: 'none', textContent: 'Nothing here yet' }));
+  }), el('p', { className: 'credit' }, 'City data from ', el('a', { href: 'https://www.geonames.org', textContent: 'GeoNames' })));
+}
+$('.legend').append(...Object.entries(REGIONS).map(([name, [bg]]) => {
+  const sw = el('i', { className: 'sw' });
+  sw.style.background = bg;
+  return el('span', {}, sw, name);
+}));
+
+/* ---------- add ---------- */
+let timer, controller, results = [], searchState = 'idle', searchError = '';
+$('#q').addEventListener('input', () => {
+  clearTimeout(timer);
+  controller?.abort();
+  const q = $('#q').value.trim();
+  if (q.length < 2) { results = []; searchState = 'idle'; return renderResults(); }
+  timer = setTimeout(async () => {
+    controller = new AbortController();
+    const { signal } = controller;
+    try {
+      const body = await api(`/api/search?q=${encodeURIComponent(q)}`, { signal });
+      results = body.results;
+      searchState = 'done';
+    } catch (err) {
+      if (err.name === 'AbortError') return;
+      results = [];
+      searchState = 'error';
+      searchError = err.message;
+    }
+    renderResults();
+  }, 160);
+});
+function renderResults(problem) {
+  const q = $('#q').value.trim();
+  if (q.length < 2) { results = []; searchState = 'idle'; }
+  const msg = $('.msg');
+  const text = problem || (searchState === 'error' ? searchError
+    : searchState === 'idle' ? 'Anywhere up to 9 hours ahead of PST in the Americas, the Caribbean, Europe or Africa.'
+    : results.length ? '' : `Nothing found for “${q}”. Try the nearest town.`);
+  msg.textContent = text;
+  msg.hidden = !text;
+  msg.classList.toggle('bad', !!problem || searchState === 'error');
+  const have = new Set(places.map((p) => p.id));
+  $('.results').replaceChildren(...results.map((r) => {
+    const taken = have.has(r.id);
+    const sw = el('i', { className: 'sw' });
+    if (r.ok) sw.style.background = REGIONS[r.region][0];
+    const li = el('li', { className: taken || !r.ok ? 'no' : '' }, sw,
+      el('div', {}, el('b', { textContent: r.name }), el('small', { textContent: r.country }),
+        ...(taken ? [el('small', { textContent: 'Already on the map' })] : !r.ok ? [el('small', { textContent: `Too far: ${r.hours} hours ahead of PST` })] : [])));
+    if (r.ok && !taken) {
+      const b = el('button', { className: 'primary', textContent: 'Add', onclick: () => add(r, b) });
+      b.setAttribute('aria-label', `Add ${r.name}, ${r.country}`);
+      li.append(b);
+    }
+    return li;
+  }));
+}
+let adding = false;
+async function add(r, button) {
+  if (adding) return;
+  adding = true;
+  button.disabled = true;
+  button.textContent = 'Adding';
+  try {
+    const body = await api(`/api/places?id=${encodeURIComponent(r.id)}`, { method: 'POST' });
+    loadError = '';
+    setPlaces(body.places);
+    $('#q').blur();
+    show('map');
+    select(r.id, true, body.added ? 'Added to the map' : 'Someone already added this one');
+  } catch (err) {
+    renderResults(err.message);
+  } finally {
+    adding = false;
+  }
+}
+
+/* ---------- map ---------- */
+const mapEl = $('.map'), canvas = $('canvas'), ctx = canvas.getContext('2d');
+let world = null, shapes = null, W = 0, H = 0, view = { k: 1, x: 0, y: 0 }, queued = false, touched = false;
+const project = (lng, lat) => [
+  (lng + 180) * Math.PI / 180 * world.scale,
+  world.ty - Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360)) * world.scale,
+];
+const minScale = () => Math.max(W / world.w, H / world.h);
+function clamp() {
+  view.k = Math.min(Math.max(view.k, minScale()), minScale() * 40);
+  view.x = Math.min(0, Math.max(W - world.w * view.k, view.x));
+  view.y = Math.min(0, Math.max(H - world.h * view.k, view.y));
+}
+function fit() {
+  if (!world || !W) return;
+  const pts = [[-124, 58], [12, -40], ...places.map((p) => [p.lng, p.lat])].map(([a, b]) => project(a, b));
+  const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
+  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  const pad = places.length && x0 < project(-124, 0)[0] ? 24 : 8;
+  view.k = Math.min((W - pad * 2) / (x1 - x0), (H - 70) / (y1 - y0));
+  view.k = Math.max(view.k, minScale());
+  view.x = W / 2 - (x0 + x1) / 2 * view.k;
+  view.y = H / 2 + 14 - (y0 + y1) / 2 * view.k;
+  draw();
+}
+function resize() {
+  const w = mapEl.clientWidth, h = mapEl.clientHeight;
+  if (!w || !h || !world) return;
+  if (w !== W || h !== H) {
+    const first = !W, cx = (W / 2 - view.x) / view.k, cy = (H / 2 - view.y) / view.k;
+    W = w; H = h;
+    const dpr = Math.min(devicePixelRatio || 1, 3);
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+    if (first || !touched) return fit();
+    view.x = W / 2 - cx * view.k;
+    view.y = H / 2 - cy * view.k;
+  }
+  draw();
+}
+function draw() {
+  if (queued || !world || !W) return;
+  queued = true;
+  requestAnimationFrame(() => {
+    queued = false;
+    clamp();
+    const s = canvas.width / W, { k, x, y } = view;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fillStyle = '#C9DDE9';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.setTransform(k * s, 0, 0, k * s, x * s, y * s);
+    ctx.fillStyle = '#AFC6D4';
+    ctx.fill(shapes.closed);
+    ctx.fillStyle = '#fff';
+    ctx.fill(shapes.open);
+    ctx.lineWidth = 0.9 / k;
+    ctx.strokeStyle = '#BFCBD4';
+    ctx.stroke(shapes.borders);
+    placePins();
+  });
+}
+const pinEls = new Map();
+function renderPins() {
+  for (const p of places) {
+    if (pinEls.has(p.id)) continue;
+    const b = el('button', { className: 'pin', onclick: () => select(p.id) });
+    b.innerHTML = '<svg viewBox="0 0 26 34" aria-hidden="true"><path d="M13 32.5S24.5 20.5 24.5 12.8a11.5 11.5 0 0 0-23 0C1.5 20.5 13 32.5 13 32.5Z" stroke="#10203A" stroke-width="2"/><circle cx="13" cy="12.8" r="3.6" fill="#10203A"/></svg>';
+    $('path', b).setAttribute('fill', REGIONS[p.region][0]);
+    b.setAttribute('aria-label', `${p.name}, ${p.country}`);
+    b.append(el('span', { textContent: p.name }));
+    $('.pins').append(b);
+    pinEls.set(p.id, b);
+  }
+  const ids = new Set(places.map((p) => p.id));
+  for (const [id, b] of pinEls) if (!ids.has(id)) { b.remove(); pinEls.delete(id); }
+  draw();
+}
+function placePins() {
+  const spots = places.map((p) => {
+    const [wx, wy] = project(p.lng, p.lat);
+    return { p, b: pinEls.get(p.id), x: wx * view.k + view.x, y: wy * view.k + view.y };
+  }).filter((s) => s.b);
+  // Pins claim their space first, then names go wherever they fit.
+  const boxes = spots.map((s) => [s.x - 12, s.y - 33, s.x + 12, s.y]);
+  const hits = (a) => boxes.some((b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1]);
+  const showNames = wide.matches || view.k > minScale() * 1.9;
+  for (const s of spots) {
+    const label = s.b.lastChild;
+    s.b.style.transform = `translate(${s.x}px,${s.y}px)`;
+    s.b.style.zIndex = s.p.id === selected ? 2999 : Math.max(1, Math.round(s.y) + 100);
+    s.b.classList.toggle('on', s.p.id === selected);
+    let side = '';
+    if (showNames && s.p.id !== selected) {
+      const w = s.p.name.length * 8 + 4;
+      const right = [s.x + 14, s.y - 32, s.x + 16 + w, s.y - 12], left = [s.x - 16 - w, s.y - 32, s.x - 14, s.y - 12];
+      side = !hits(right) && right[2] < W ? 'right' : !hits(left) && left[0] > 0 ? 'left' : '';
+      if (side) boxes.push(side === 'right' ? right : left);
+    }
+    label.hidden = !side;
+    s.b.classList.toggle('left', side === 'left');
+  }
+}
+function select(id, reveal = false, status = '') {
+  const p = places.find((x) => x.id === id);
+  selected = p?.id ?? null;
+  const sheet = $('.sheet');
+  sheet.hidden = !p;
+  if (p) {
+    const [bg, fg] = REGIONS[p.region];
+    sheet.style.cssText = `background:${bg};color:${fg}`;
+    const close = el('button', { textContent: status ? 'Done' : 'Back to map', onclick: () => select(null) });
+    close.style.cssText = `background:${fg};color:${fg === '#fff' ? INK : '#fff'};border-color:${fg}`;
+    const buttons = status ? [el('button', { textContent: 'Add another', onclick: () => { select(null); show('add'); } }), close] : [close];
+    sheet.replaceChildren(
+      ...(status ? [el('p', { className: 'status', textContent: status })] : []),
+      el('h2', { textContent: p.name }),
+      el('p', { className: 'where', textContent: `${p.country}, ${p.region}` }),
+      el('p', { className: 'hours', textContent: hoursText(p.hours) }),
+      el('div', { className: 'row' }, ...buttons));
+    requestAnimationFrame(() => { resize(); bringIntoView(p, reveal); });
+  }
+  draw();
+}
+function bringIntoView(p, center) {
+  if (!world || !W) return;
+  const [wx, wy] = project(p.lng, p.lat);
+  const covered = wide.matches ? 0 : $('.sheet').offsetHeight;
+  if (center) view.k = Math.max(view.k, minScale() * 1.9);
+  const x = wx * view.k + view.x, y = wy * view.k + view.y;
+  if (center || x < 30 || x > W - 30 || y < 60 || y > H - covered - 10) {
+    view.x = W / 2 - wx * view.k;
+    view.y = (H - covered) / 2 + 20 - wy * view.k;
+    touched = true;
+  }
+  draw();
+}
+function zoomAt(factor, cx, cy) {
+  const k = Math.min(Math.max(view.k * factor, minScale()), minScale() * 40);
+  view.x = cx - (cx - view.x) * k / view.k;
+  view.y = cy - (cy - view.y) * k / view.k;
+  view.k = k;
+  touched = true;
+  draw();
+}
+$('.zoom').addEventListener('click', (e) => { if (e.target.dataset.zoom) zoomAt(+e.target.dataset.zoom, W / 2, H / 2); });
+mapEl.addEventListener('wheel', (e) => {
+  if (e.target.closest('.sheet')) return;
+  e.preventDefault();
+  const r = mapEl.getBoundingClientRect();
+  zoomAt(Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.002)), e.clientX - r.left, e.clientY - r.top);
+}, { passive: false });
+
+// One finger pans, two fingers pinch.
+const fingers = new Map();
+let moved = 0;
+mapEl.addEventListener('pointerdown', (e) => {
+  if (e.target.closest('.zoom, .sheet') || (e.pointerType === 'mouse' && e.button)) return;
+  if (!fingers.size) moved = 0;
+  fingers.set(e.pointerId, [e.clientX, e.clientY]);
+});
+addEventListener('pointermove', (e) => {
+  const was = fingers.get(e.pointerId);
+  if (!was) return;
+  const now = [e.clientX, e.clientY], r = mapEl.getBoundingClientRect();
+  const other = [...fingers].find(([id]) => id !== e.pointerId)?.[1];
+  if (other) {
+    const gap = (a) => Math.hypot(a[0] - other[0], a[1] - other[1]);
+    zoomAt(gap(now) / Math.max(1, gap(was)), (now[0] + other[0]) / 2 - r.left, (now[1] + other[1]) / 2 - r.top);
+  }
+  const share = other ? 0.5 : 1;
+  view.x += (now[0] - was[0]) * share;
+  view.y += (now[1] - was[1]) * share;
+  moved += Math.hypot(now[0] - was[0], now[1] - was[1]);
+  fingers.set(e.pointerId, now);
+  if (moved > 6) { touched = true; mapEl.classList.add('dragging'); }
+  draw();
+});
+for (const type of ['pointerup', 'pointercancel']) addEventListener(type, (e) => {
+  fingers.delete(e.pointerId);
+  if (!fingers.size) mapEl.classList.remove('dragging');
+});
+// A drag that ends on a pin is not a tap on it.
+mapEl.addEventListener('click', (e) => {
+  if (e.target.closest('.zoom, .sheet')) return;
+  if (moved > 6) { e.stopPropagation(); e.preventDefault(); }
+  else if (!e.target.closest('.pin')) select(null);
+}, true);
+
+new ResizeObserver(resize).observe(mapEl);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+
+show('map');
+renderNote();
+refresh();
+fetch('/map.json').then((r) => r.json()).then((m) => {
+  world = m;
+  shapes = { open: new Path2D(m.open), closed: new Path2D(m.closed), borders: new Path2D(m.borders) };
+  resize();
+});
+</script>
+</body>
+</html>

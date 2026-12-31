@@ -1,0 +1,9 @@
+{
+  "name": "draft-trip-2027",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node dev.js",
+    "test": "node --test"
+  }
+}
