@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#ffffff">
-<title>Draft trip 2027</title>
-<meta property="og:title" content="Draft trip 2027">
+<title>🐻 Cal Fantasy League Draft Trip 2027</title>
+<meta property="og:title" content="🐻 Cal Fantasy League Draft Trip 2027">
 <meta property="og:description" content="Add the places you want to go. See what everyone else picked.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-3 0 32 34'%3E%3Cpath d='M13 32.5S24.5 20.5 24.5 12.8a11.5 11.5 0 0 0-23 0C1.5 20.5 13 32.5 13 32.5Z' fill='%23FFD23F' stroke='%2310203A' stroke-width='2'/%3E%3Ccircle cx='13' cy='12.8' r='3.6' fill='%2310203A'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -25,7 +25,8 @@ h1, h2, p { margin: 0; }
 h1 { font-size: 24px; font-weight: 800; font-stretch: 75%; }
 .side { display: contents; }
 .top { height: 60px; padding: 0 16px; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; order: 0; }
-.count { font-size: 15px; font-weight: 500; color: var(--muted); }
+.top h1 { font-size: 18px; line-height: 21px; text-wrap: balance; }
+.count { white-space: nowrap; margin-left: 12px; font-size: 14px; font-weight: 500; color: var(--muted); }
 .primary { background: var(--blue); color: #fff; font-weight: 700; font-size: 17px; }
 .top .primary { display: none; }
 
@@ -56,6 +57,8 @@ h1 { font-size: 24px; font-weight: 800; font-stretch: 75%; }
 .legend { order: 2; flex-shrink: 0; padding: 12px 16px 2px; display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; font-weight: 500; }
 .legend span { display: flex; align-items: center; gap: 6px; }
 .sw { width: 13px; height: 13px; flex-shrink: 0; border: 1.5px solid var(--ink); }
+
+.ring { border-radius: 50%; border-width: 2.5px; background: #fff; }
 
 /* list */
 .list { order: 1; flex: 1 1 0; min-height: 0; overflow-y: auto; padding: 4px 16px 20px; }
@@ -103,8 +106,8 @@ h1 { font-size: 24px; font-weight: 800; font-stretch: 75%; }
 @media (min-width: 800px) {
   body { flex-direction: row; }
   .side { display: flex; flex-direction: column; width: 360px; flex-shrink: 0; min-height: 0; }
-  .top { height: 76px; padding: 0 20px; gap: 12px; }
-  .top h1 { font-size: 26px; white-space: nowrap; }
+  .top { height: auto; padding: 18px 20px 14px; flex-direction: column; align-items: stretch; gap: 12px; }
+  .top h1 { font-size: 20px; line-height: 24px; }
   .top .count { display: none; }
   .top .primary { display: block; height: 46px; padding: 0 16px; white-space: nowrap; }
   .list { padding: 4px 20px 24px; }
@@ -122,7 +125,7 @@ h1 { font-size: 24px; font-weight: 800; font-stretch: 75%; }
 <body data-view="map">
 <div class="side">
   <header class="top">
-    <h1>Draft trip 2027</h1>
+    <h1>🐻 Cal Fantasy League Draft Trip 2027</h1>
     <span class="count" data-count></span>
     <button class="primary" data-go="add">Add a place</button>
   </header>
@@ -130,7 +133,7 @@ h1 { font-size: 24px; font-weight: 800; font-stretch: 75%; }
   <section class="add" aria-label="Add a place">
     <div class="addhead"><h1>Add a place</h1><button data-go="back">Cancel</button></div>
     <div class="field">
-      <label for="q">City or place</label>
+      <label for="q">City or country</label>
       <input id="q" type="search" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search">
     </div>
     <p class="msg" role="status"></p>
@@ -166,8 +169,14 @@ const el = (tag, props = {}, ...kids) => {
   node.append(...kids);
   return node;
 };
-const hoursText = (h) => h === 0 ? 'Same time as PST'
-  : `${Math.abs(h)} hour${Math.abs(h) === 1 ? '' : 's'} ${h > 0 ? 'ahead of' : 'behind'} PST`;
+const hoursText = (h, max = h) => {
+  if (max > h) {
+    if (h >= 0) return `${h} to ${max} hours ahead of PST`;
+    return max > 0 ? `${-h} hours behind to ${max} ahead of PST` : `${-max} to ${-h} hours behind PST`;
+  }
+  return h === 0 ? 'Same time as PST'
+    : `${Math.abs(h)} hour${Math.abs(h) === 1 ? '' : 's'} ${h > 0 ? 'ahead of' : 'behind'} PST`;
+};
 const wide = matchMedia('(min-width: 800px)');
 
 let places = [], loaded = false, loadError = '', selected = null, justAdded = false, lastView = 'map';
@@ -258,6 +267,11 @@ $('.legend').append(...Object.entries(REGIONS).map(([name, [bg]]) => {
   return el('span', {}, sw, name);
 }));
 
+{
+  const ring = el('i', { className: 'sw ring' });
+  $('.legend').append(el('span', {}, ring, 'Whole country'));
+}
+
 /* ---------- add ---------- */
 let timer, controller, results = [], searchState = 'idle', searchError = '';
 $('#q').addEventListener('input', () => {
@@ -286,7 +300,7 @@ function renderResults(problem) {
   if (q.length < 2) { results = []; searchState = 'idle'; }
   const msg = $('.msg');
   const text = problem || (searchState === 'error' ? searchError
-    : searchState === 'idle' ? 'Anywhere up to 9 hours ahead of PST in the Americas, the Caribbean, Europe or Africa.'
+    : searchState === 'idle' ? 'Not sure on a city? Add the whole country. Anywhere up to 9 hours ahead of PST in the Americas, the Caribbean, Europe or Africa.'
     : results.length ? '' : `Nothing found for “${q}”. Try the nearest town.`);
   msg.textContent = text;
   msg.hidden = !text;
@@ -345,7 +359,7 @@ function fit() {
   const pts = [[-124, 58], [12, -40], ...places.map((p) => [p.lng, p.lat])].map(([a, b]) => project(a, b));
   const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
   const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
-  const pad = places.length && x0 < project(-124, 0)[0] ? 24 : 8;
+  const pad = x0 < project(-124, 0)[0] || x1 > project(12, 0)[0] - 4 ? 24 : 8;
   view.k = Math.min((W - pad * 2) / (x1 - x0), (H - 70) / (y1 - y0));
   view.k = Math.max(view.k, minScale());
   view.x = W / 2 - (x0 + x1) / 2 * view.k;
@@ -395,7 +409,13 @@ function renderPins() {
     const b = el('button', { className: 'pin', onclick: () => select(p.id) });
     b.innerHTML = '<svg viewBox="0 0 26 34" aria-hidden="true"><path d="M13 32.5S24.5 20.5 24.5 12.8a11.5 11.5 0 0 0-23 0C1.5 20.5 13 32.5 13 32.5Z" stroke="#10203A" stroke-width="2"/><circle cx="13" cy="12.8" r="3.6" fill="#10203A"/></svg>';
     $('path', b).setAttribute('fill', REGIONS[p.region][0]);
-    b.setAttribute('aria-label', `${p.name}, ${p.country}`);
+    if (p.kind === 'country') {
+      $('circle', b).setAttribute('r', '5.4');
+      $('circle', b).setAttribute('fill', '#fff');
+      $('circle', b).setAttribute('stroke', INK);
+      $('circle', b).setAttribute('stroke-width', '2');
+    }
+    b.setAttribute('aria-label', p.kind === 'country' ? `${p.name}, whole country` : `${p.name}, ${p.country}`);
     b.append(el('span', { textContent: p.name }));
     $('.pins').append(b);
     pinEls.set(p.id, b);
@@ -443,8 +463,8 @@ function select(id, reveal = false, status = '') {
     sheet.replaceChildren(
       ...(status ? [el('p', { className: 'status', textContent: status })] : []),
       el('h2', { textContent: p.name }),
-      el('p', { className: 'where', textContent: `${p.country}, ${p.region}` }),
-      el('p', { className: 'hours', textContent: hoursText(p.hours) }),
+      el('p', { className: 'where', textContent: p.kind === 'country' ? `${p.region}, city not decided` : `${p.country}, ${p.region}` }),
+      el('p', { className: 'hours', textContent: hoursText(p.hours, p.hoursMax) }),
       el('div', { className: 'row' }, ...buttons));
     requestAnimationFrame(() => { resize(); bringIntoView(p, reveal); });
   }

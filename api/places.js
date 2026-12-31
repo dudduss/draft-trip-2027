@@ -1,4 +1,4 @@
-import { findCity } from '../lib/cities.js';
+import { findPlace } from '../lib/cities.js';
 import { addPlace, listPlaces, Full, NotConnected } from '../lib/store.js';
 import { send } from '../lib/http.js';
 
@@ -7,13 +7,13 @@ export default async function handler(req, res) {
     if (req.method === 'GET') return send(res, 200, { places: await listPlaces() });
     if (req.method !== 'POST') return send(res, 405, { error: 'Not allowed.' });
 
-    const city = findCity(new URL(req.url, 'http://x').searchParams.get('id'));
-    if (!city) return send(res, 400, { error: 'Pick a place from the search results.' });
-    if (!city.ok) return send(res, 422, { error: `${city.name} is too far: ${city.hours} hours ahead of PST.` });
+    const found = findPlace(new URL(req.url, 'http://x').searchParams.get('id'));
+    if (!found) return send(res, 400, { error: 'Pick a place from the search results.' });
+    if (!found.ok) return send(res, 422, { error: `${found.name} is too far: ${found.hours} hours ahead of PST.` });
 
-    const { ok, ...place } = city;
+    const { ok, ...place } = found;
     const { added, places } = await addPlace({ ...place, addedAt: Date.now() });
-    return send(res, added ? 201 : 409, { added, id: city.id, places });
+    return send(res, added ? 201 : 409, { added, id: found.id, places });
   } catch (err) {
     if (err instanceof NotConnected) {
       return send(res, 503, { error: 'Storage is not connected yet. Connect a Blob store to this project in Vercel, then redeploy.' });

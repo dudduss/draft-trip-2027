@@ -1,4 +1,4 @@
-# Draft trip 2027
+# 🐻 Cal Fantasy League Draft Trip 2027
 
 A shared map of places for the 2027 fantasy draft. No sign-in: anyone with the link can add a place, and nobody can remove one.
 
@@ -9,6 +9,7 @@ Pushing to `main` deploys to Vercel automatically. The project needs one private
 ## Rules
 
 - Places are picked from a city list, so the same city can only be added once.
+- Whole countries can be added too, for people who haven't picked a city.
 - Anything more than 9 hours ahead of PST is refused. Hours are compared in standard (winter) time.
 - Regions: North America, Central America, Caribbean, South America, Europe, Africa.
 
@@ -16,7 +17,7 @@ Pushing to `main` deploys to Vercel automatically. The project needs one private
 
 - `public/index.html`: the whole interface. `public/map.json`: the map shapes.
 - `api/`: search, and list/add places. `lib/store.js`: storage, one file called `places.json` in Vercel Blob.
-- `data/cities.js`: the city list.
+- `data/cities.js` and `data/countries.js`: the city and country lists.
 
 `npm start` runs a local preview that keeps places in memory. `npm test` checks the rules.
 

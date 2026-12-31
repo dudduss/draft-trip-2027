@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 process.env.STORE = 'memory';
-const { searchCities } = await import('../lib/cities.js');
+const { searchPlaces } = await import('../lib/cities.js');
 const { default: places } = await import('../api/places.js');
 
 const call = async (method, id) => {
@@ -10,7 +10,8 @@ const call = async (method, id) => {
   await places({ method, url: `/api/places${id ? `?id=${id}` : ''}`, headers: {} }, res);
   return { status: res.statusCode, ...JSON.parse(out) };
 };
-const top = (q) => searchCities(q)[0];
+const top = (q) => searchPlaces(q).find((p) => p.kind !== 'country');
+const country = (q) => searchPlaces(q).find((p) => p.kind === 'country');
 
 test('search finds the obvious place first', () => {
   for (const [q, name, region] of [
@@ -50,4 +51,18 @@ test('twelve people adding different cities at once all get saved', async () => 
   const s = await Promise.all(ids.map((id) => call('POST', id)));
   assert.ok(s.filter((r) => r.status === 201).length >= 8);
   assert.equal((await call('GET')).places.length, before + s.filter((r) => r.status === 201).length);
+});
+
+test('whole countries can be added once, under the same time rule', async () => {
+  for (const [q, name, region] of [
+    ['portugal', 'Portugal', 'Europe'], ['costa', 'Costa Rica', 'Central America'], ['usa', 'United States', 'North America'],
+    ['aruba', 'Aruba', 'Caribbean'], ['morocco', 'Morocco', 'Africa'], ['brazil', 'Brazil', 'South America'],
+  ]) {
+    assert.deepEqual([searchPlaces(q)[0].name, country(q).region, country(q).ok], [name, region, true], q);
+  }
+  for (const q of ['greece', 'egypt', 'south africa', 'turkey', 'japan']) assert.equal(country(q).ok, false, q);
+  assert.equal((await call('POST', 'c-PT')).status, 201);
+  assert.equal((await call('POST', 'c-PT')).status, 409);
+  assert.equal((await call('POST', 'c-GR')).status, 422);
+  assert.ok((await call('GET')).places.some((p) => p.id === 'c-PT' && p.kind === 'country'));
 });
