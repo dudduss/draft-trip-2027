@@ -9,15 +9,16 @@ Pushing to `main` deploys to Vercel automatically. The project needs one private
 ## Rules
 
 - Places are picked from a city list, so the same city can only be added once.
-- Whole countries can be added too, for people who haven't picked a city.
+- Whole countries, US states and national parks can be added too, for people who haven't picked a city.
 - Anything more than 9 hours ahead of PST is refused. Hours are compared in standard (winter) time.
+- Places the league has already been are refused and greyed out. The list is in `lib/past.js`.
 - Regions: North America, Central America, Caribbean, South America, Europe, Africa.
 
 ## Code
 
 - `public/index.html`: the whole interface. `public/map.json`: the map shapes.
 - `api/`: search, and list/add places. `lib/store.js`: storage, one file called `places.json` in Vercel Blob.
-- `data/cities.js` and `data/countries.js`: the city and country lists.
+- `data/`: the city, country, state and national park lists.
 
 `npm start` runs a local preview that keeps places in memory. `npm test` checks the rules.
 

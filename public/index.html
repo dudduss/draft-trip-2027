@@ -54,11 +54,20 @@ h1 { font-size: 24px; font-weight: 800; font-stretch: 75%; }
 .sheet .hours { font-size: 16px; margin-top: 10px; }
 .row { display: flex; gap: 10px; margin-top: 16px; }
 .row button { flex: 1 1 0; height: 50px; border: 2px solid currentColor; font-size: 17px; font-weight: 700; }
-.legend { order: 2; flex-shrink: 0; padding: 12px 16px 2px; display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; font-weight: 500; }
+.legend { order: 2; flex-shrink: 0; padding: 12px 16px 2px; display: flex; flex-wrap: wrap; gap: 5px 12px; font-size: 12.5px; font-weight: 500; }
 .legend span { display: flex; align-items: center; gap: 6px; }
 .sw { width: 13px; height: 13px; flex-shrink: 0; border: 1.5px solid var(--ink); }
 
 .ring { border-radius: 50%; border-width: 2.5px; background: #fff; }
+
+.cross { position: relative; display: block; width: 12px; height: 12px; flex-shrink: 0; }
+.cross::before, .cross::after { content: ''; position: absolute; left: 5px; top: -1px; width: 2.5px; height: 14px; background: #4a5b73; transform: rotate(45deg); }
+.cross::after { transform: rotate(-45deg); }
+.been { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; }
+.been .cross { position: absolute; left: -6px; top: -6px; }
+.been span { position: absolute; left: 10px; top: -9px; white-space: nowrap; font-size: 13px; line-height: 18px; font-weight: 600; color: var(--muted); text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 3px #fff; }
+
+.tri { display: block; height: 13px; line-height: 0; }
 
 /* list */
 .list { order: 1; flex: 1 1 0; min-height: 0; overflow-y: auto; padding: 4px 16px 20px; }
@@ -133,7 +142,7 @@ h1 { font-size: 24px; font-weight: 800; font-stretch: 75%; }
   <section class="add" aria-label="Add a place">
     <div class="addhead"><h1>Add a place</h1><button data-go="back">Cancel</button></div>
     <div class="field">
-      <label for="q">City or country</label>
+      <label for="q">City, state, country or national park</label>
       <input id="q" type="search" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search">
     </div>
     <p class="msg" role="status"></p>
@@ -179,7 +188,7 @@ const hoursText = (h, max = h) => {
 };
 const wide = matchMedia('(min-width: 800px)');
 
-let places = [], loaded = false, loadError = '', selected = null, justAdded = false, lastView = 'map';
+let places = [], past = [], loaded = false, loadError = '', selected = null, justAdded = false, lastView = 'map';
 
 /* ---------- data ---------- */
 async function api(path, options) {
@@ -198,7 +207,10 @@ let lastRefresh = 0;
 async function refresh() {
   lastRefresh = Date.now();
   try {
-    setPlaces((await api('/api/places')).places);
+    const body = await api('/api/places');
+    past = body.past ?? [];
+    renderPast();
+    setPlaces(body.places);
     loadError = '';
   } catch (err) {
     loadError = err.message;
@@ -269,7 +281,10 @@ $('.legend').append(...Object.entries(REGIONS).map(([name, [bg]]) => {
 
 {
   const ring = el('i', { className: 'sw ring' });
-  $('.legend').append(el('span', {}, ring, 'Whole country'));
+  const cross = el('i', { className: 'cross' });
+  const tri = el('i', { className: 'tri' });
+  tri.innerHTML = '<svg width="15" height="13" viewBox="0 0 15 13" aria-hidden="true"><path d="M1.5 11.7 7.5 1.6l6 10.1Z" fill="#fff" stroke="#10203A" stroke-width="2" stroke-linejoin="round"/></svg>';
+  $('.legend').append(el('span', {}, ring, 'Country or state'), el('span', {}, tri, 'National park'), el('span', {}, cross, 'Been there'));
 }
 
 /* ---------- add ---------- */
@@ -300,7 +315,7 @@ function renderResults(problem) {
   if (q.length < 2) { results = []; searchState = 'idle'; }
   const msg = $('.msg');
   const text = problem || (searchState === 'error' ? searchError
-    : searchState === 'idle' ? 'Not sure on a city? Add the whole country. Anywhere up to 9 hours ahead of PST in the Americas, the Caribbean, Europe or Africa.'
+    : searchState === 'idle' ? 'Not sure on a city? Add a whole country or state, or a national park. Anywhere up to 9 hours ahead of PST in the Americas, the Caribbean, Europe or Africa.'
     : results.length ? '' : `Nothing found for “${q}”. Try the nearest town.`);
   msg.textContent = text;
   msg.hidden = !text;
@@ -309,10 +324,10 @@ function renderResults(problem) {
   $('.results').replaceChildren(...results.map((r) => {
     const taken = have.has(r.id);
     const sw = el('i', { className: 'sw' });
-    if (r.ok) sw.style.background = REGIONS[r.region][0];
+    if (r.ok && r.region) sw.style.background = REGIONS[r.region][0];
     const li = el('li', { className: taken || !r.ok ? 'no' : '' }, sw,
       el('div', {}, el('b', { textContent: r.name }), el('small', { textContent: r.country }),
-        ...(taken ? [el('small', { textContent: 'Already on the map' })] : !r.ok ? [el('small', { textContent: `Too far: ${r.hours} hours ahead of PST` })] : [])));
+        ...(taken ? [el('small', { textContent: 'Already on the map' })] : r.past ? [el('small', { textContent: 'Been there already' })] : !r.ok ? [el('small', { textContent: `Too far: ${r.hours} hours ahead of PST` })] : [])));
     if (r.ok && !taken) {
       const b = el('button', { className: 'primary', textContent: 'Add', onclick: () => add(r, b) });
       b.setAttribute('aria-label', `Add ${r.name}, ${r.country}`);
@@ -348,11 +363,13 @@ const project = (lng, lat) => [
   (lng + 180) * Math.PI / 180 * world.scale,
   world.ty - Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360)) * world.scale,
 ];
-const minScale = () => Math.max(W / world.w, H / world.h);
+const fullScale = () => Math.max(W / world.w, H / world.h); // map covers the whole area
+const minScale = () => W / world.w; // on tall phones, open sea shows above and below
 function clamp() {
-  view.k = Math.min(Math.max(view.k, minScale()), minScale() * 40);
+  view.k = Math.min(Math.max(view.k, minScale()), fullScale() * 40);
   view.x = Math.min(0, Math.max(W - world.w * view.k, view.x));
-  view.y = Math.min(0, Math.max(H - world.h * view.k, view.y));
+  const spare = H - world.h * view.k;
+  view.y = Math.min(Math.max(0, spare), Math.max(Math.min(0, spare), view.y));
 }
 function fit() {
   if (!world || !W) return;
@@ -396,11 +413,25 @@ function draw() {
     ctx.fill(shapes.closed);
     ctx.fillStyle = '#fff';
     ctx.fill(shapes.open);
+    ctx.fillStyle = '#AFC6D4';
+    ctx.fill(shapes.past);
     ctx.lineWidth = 0.9 / k;
     ctx.strokeStyle = '#BFCBD4';
     ctx.stroke(shapes.borders);
     placePins();
   });
+}
+const pastEls = [];
+function renderPast() {
+  if (pastEls.length) return;
+  for (const p of past) {
+    const mark = el('div', { className: 'been' }, el('i', { className: 'cross' }), el('span', { textContent: p.name }));
+    mark.setAttribute('role', 'img');
+    mark.setAttribute('aria-label', `${p.name}, been there already`);
+    $('.pins').prepend(mark);
+    pastEls.push({ p, mark });
+  }
+  draw();
 }
 const pinEls = new Map();
 function renderPins() {
@@ -409,13 +440,13 @@ function renderPins() {
     const b = el('button', { className: 'pin', onclick: () => select(p.id) });
     b.innerHTML = '<svg viewBox="0 0 26 34" aria-hidden="true"><path d="M13 32.5S24.5 20.5 24.5 12.8a11.5 11.5 0 0 0-23 0C1.5 20.5 13 32.5 13 32.5Z" stroke="#10203A" stroke-width="2"/><circle cx="13" cy="12.8" r="3.6" fill="#10203A"/></svg>';
     $('path', b).setAttribute('fill', REGIONS[p.region][0]);
-    if (p.kind === 'country') {
-      $('circle', b).setAttribute('r', '5.4');
-      $('circle', b).setAttribute('fill', '#fff');
-      $('circle', b).setAttribute('stroke', INK);
-      $('circle', b).setAttribute('stroke-width', '2');
+    if (p.kind === 'park') {
+      $('circle', b).outerHTML = '<path d="M6.8 17.2 13 6.8l6.2 10.4Z" fill="#fff" stroke="#10203A" stroke-width="2" stroke-linejoin="round"/>';
+    } else if (p.kind) {
+      const dot = $('circle', b);
+      for (const [k, v] of Object.entries({ r: 5.4, fill: '#fff', stroke: INK, 'stroke-width': 2 })) dot.setAttribute(k, v);
     }
-    b.setAttribute('aria-label', p.kind === 'country' ? `${p.name}, whole country` : `${p.name}, ${p.country}`);
+    b.setAttribute('aria-label', `${p.name}, ${p.kind === 'country' ? 'whole country' : p.country}`);
     b.append(el('span', { textContent: p.name }));
     $('.pins').append(b);
     pinEls.set(p.id, b);
@@ -431,8 +462,14 @@ function placePins() {
   }).filter((s) => s.b);
   // Pins claim their space first, then names go wherever they fit.
   const boxes = spots.map((s) => [s.x - 12, s.y - 33, s.x + 12, s.y]);
+  for (const m of pastEls) {
+    const [wx, wy] = project(m.p.lng, m.p.lat);
+    m.x = wx * view.k + view.x;
+    m.y = wy * view.k + view.y;
+    boxes.push([m.x - 7, m.y - 7, m.x + 7, m.y + 7]);
+  }
   const hits = (a) => boxes.some((b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1]);
-  const showNames = wide.matches || view.k > minScale() * 1.9;
+  const showNames = wide.matches || view.k > fullScale() * 1.9;
   for (const s of spots) {
     const label = s.b.lastChild;
     s.b.style.transform = `translate(${s.x}px,${s.y}px)`;
@@ -447,6 +484,14 @@ function placePins() {
     }
     label.hidden = !side;
     s.b.classList.toggle('left', side === 'left');
+  }
+  for (const { p, mark, x, y } of pastEls) {
+    const w = p.name.length * 7 + 4;
+    mark.style.transform = `translate(${x}px,${y}px)`;
+    const box = [x + 8, y - 9, x + 10 + w, y + 9];
+    const room = showNames && !hits(box) && box[2] < W;
+    mark.lastChild.hidden = !room;
+    if (room) boxes.push(box);
   }
 }
 function select(id, reveal = false, status = '') {
@@ -463,7 +508,8 @@ function select(id, reveal = false, status = '') {
     sheet.replaceChildren(
       ...(status ? [el('p', { className: 'status', textContent: status })] : []),
       el('h2', { textContent: p.name }),
-      el('p', { className: 'where', textContent: p.kind === 'country' ? `${p.region}, city not decided` : `${p.country}, ${p.region}` }),
+      el('p', { className: 'where', textContent: p.kind === 'country' ? `${p.region}, city not decided`
+        : p.kind === 'state' ? `${p.region}, city not decided` : `${p.country}, ${p.region}` }),
       el('p', { className: 'hours', textContent: hoursText(p.hours, p.hoursMax) }),
       el('div', { className: 'row' }, ...buttons));
     requestAnimationFrame(() => { resize(); bringIntoView(p, reveal); });
@@ -474,7 +520,7 @@ function bringIntoView(p, center) {
   if (!world || !W) return;
   const [wx, wy] = project(p.lng, p.lat);
   const covered = wide.matches ? 0 : $('.sheet').offsetHeight;
-  if (center) view.k = Math.max(view.k, minScale() * 1.9);
+  if (center) view.k = Math.max(view.k, fullScale() * 1.9);
   const x = wx * view.k + view.x, y = wy * view.k + view.y;
   if (center || x < 30 || x > W - 30 || y < 60 || y > H - covered - 10) {
     view.x = W / 2 - wx * view.k;
@@ -484,7 +530,7 @@ function bringIntoView(p, center) {
   draw();
 }
 function zoomAt(factor, cx, cy) {
-  const k = Math.min(Math.max(view.k * factor, minScale()), minScale() * 40);
+  const k = Math.min(Math.max(view.k * factor, minScale()), fullScale() * 40);
   view.x = cx - (cx - view.x) * k / view.k;
   view.y = cy - (cy - view.y) * k / view.k;
   view.k = k;
@@ -541,9 +587,9 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && Da
 show('map');
 renderNote();
 refresh();
-fetch('/map.json').then((r) => r.json()).then((m) => {
+fetch('/map.json?v=2').then((r) => r.json()).then((m) => {
   world = m;
-  shapes = { open: new Path2D(m.open), closed: new Path2D(m.closed), borders: new Path2D(m.borders) };
+  shapes = { open: new Path2D(m.open), closed: new Path2D(m.closed), borders: new Path2D(m.borders), past: new Path2D(m.past ?? '') };
   resize();
 });
 </script>
