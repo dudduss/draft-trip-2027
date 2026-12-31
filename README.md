@@ -4,9 +4,7 @@ A shared map of places for the 2027 fantasy draft. No sign-in: anyone with the l
 
 ## Deploy
 
-1. In Vercel, import this repo and deploy. No build settings to change.
-2. In the project, open **Storage**, add **Upstash for Redis** (free plan) and connect it to the project.
-3. Redeploy so the app picks up the storage settings.
+Pushing to `main` deploys to Vercel automatically. The project needs one private Vercel Blob store connected to it (Storage tab).
 
 ## Rules
 
@@ -17,11 +15,11 @@ A shared map of places for the 2027 fantasy draft. No sign-in: anyone with the l
 ## Code
 
 - `public/index.html`: the whole interface. `public/map.json`: the map shapes.
-- `api/`: search, and list/add places. `lib/store.js`: storage, one Redis hash called `places`.
+- `api/`: search, and list/add places. `lib/store.js`: storage, one file called `places.json` in Vercel Blob.
 - `data/cities.js`: the city list.
 
 `npm start` runs a local preview that keeps places in memory. `npm test` checks the rules.
 
-To take out a mistaken entry, delete its field from the `places` hash in the Upstash console.
+To take out a mistaken entry, download `places.json` from the Blob store in Vercel, delete that entry, and upload it again under the same name.
 
 City data: [GeoNames](https://www.geonames.org), CC BY 4.0. Map shapes: Natural Earth, public domain.

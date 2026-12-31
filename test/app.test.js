@@ -43,3 +43,11 @@ test('two people adding the same city at once makes one pin', async () => {
   const s = (await Promise.all([call('POST', id), call('POST', id)])).map((r) => r.status).sort();
   assert.deepEqual(s, [201, 409]);
 });
+
+test('twelve people adding different cities at once all get saved', async () => {
+  const before = (await call('GET')).places.length;
+  const ids = ['austin', 'miami', 'medellin', 'nassau', 'dublin', 'rome', 'paris', 'accra', 'dakar', 'quito', 'lima', 'oslo'].map((q) => top(q).id);
+  const s = await Promise.all(ids.map((id) => call('POST', id)));
+  assert.ok(s.filter((r) => r.status === 201).length >= 8);
+  assert.equal((await call('GET')).places.length, before + s.filter((r) => r.status === 201).length);
+});

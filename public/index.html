@@ -185,7 +185,9 @@ async function api(path, options) {
   if (!res.ok && res.status !== 409) throw new Error(body.error ?? 'Something went wrong. Try again.');
   return body;
 }
+let lastRefresh = 0;
 async function refresh() {
+  lastRefresh = Date.now();
   try {
     setPlaces((await api('/api/places')).places);
     loadError = '';
@@ -514,7 +516,7 @@ mapEl.addEventListener('click', (e) => {
 }, true);
 
 new ResizeObserver(resize).observe(mapEl);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - lastRefresh > 20000) refresh(); });
 
 show('map');
 renderNote();
