@@ -21,6 +21,5 @@
         }
       ]
     }
-  ],
-  "buildCommand": "node scripts/load-list.js"
+  ]
 }
