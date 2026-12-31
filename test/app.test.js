@@ -25,7 +25,7 @@ test('9 hours is allowed, 10 is not', () => {
   assert.equal(top('barcelona').ok, true);
   assert.equal(top('barcelona').hours, 9);
   assert.equal(top('kinshasa').ok, true);
-  for (const q of ['cairo', 'cape town', 'santorini', 'helsinki', 'tokyo']) assert.equal(top(q).ok, false, q);
+  for (const q of ['cairo', 'cape town', 'santorini', 'helsinki', 'kyiv', 'tokyo']) assert.equal(top(q).ok, false, q);
 });
 
 test('adding, duplicates and rejects', async () => {
